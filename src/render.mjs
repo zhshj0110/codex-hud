@@ -385,6 +385,16 @@ const segments = {
   },
 };
 
+// Codex added the "col" element in 0.174.0. Older versions reject the whole tree, so an unknown
+// version or a 0.174.0 pre-release (early alphas lack it) counts as unsupported.
+export function supportsCol(version) {
+  const m = /^(\d+)\.(\d+)\.(\d+)(-.+)?$/.exec(typeof version === "string" ? version.trim() : "");
+  if (!m) return false;
+  const [major, minor, patch] = m.slice(1, 4).map(Number);
+  if (major === 0 && minor === 174 && patch === 0) return !m[4];
+  return major > 0 || minor >= 174;
+}
+
 // Spacing between groups, which carry no separator.
 export const GROUP_GAP = 3;
 
@@ -422,7 +432,12 @@ export function render(state, { cfg, git = null, env = null, activity = null, co
     }
     if (grouped && items.length) out.push(row(items, 1, "wrap"));
   }
-  return out.length ? row(out, grouped ? GROUP_GAP : 1, "wrap") : null;
+  if (!out.length) return null;
+  // One line per group where Codex can do it; otherwise groups wrap when the terminal is narrow.
+  if (grouped && out.length > 1 && supportsCol(state.app && state.app.cli_version)) {
+    return { type: "col", props: { gap: 0 }, children: out };
+  }
+  return row(out, grouped ? GROUP_GAP : 1, "wrap");
 }
 
 // Renders and guarantees the result fits Codex's limits: an oversize reply would stop polling.
@@ -488,6 +503,7 @@ export function toAnsi(node, style = {}, theme = "dracula") {
   if (node.type === "italic") next.italic = true;
   if (node.type === "underline") next.underline = true;
   const kids = (node.children || []).map((c) => toAnsi(c, next, theme)).filter(Boolean);
+  if (node.type === "col") return kids.join("\n".repeat(1 + (p.gap || 0)));
   return node.type === "row" ? kids.join(" ".repeat(p.gap || 0)) : kids.join("");
 }
 

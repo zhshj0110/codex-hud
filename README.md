@@ -10,7 +10,7 @@
 gpt-5.5 high │ codex-hud │ ⎇ main* +1~2?1 ↑1   Context ███░░░░░ 43% 172k/400k │ Usage 5h ██░░░░░░ 23% ↻1h51m  7d ██████░░ ! 74% ↻3d5h
 ```
 
-When the terminal is too narrow for one line, the footer wraps between the two groups, so `Context` and `Usage` start the second line, as in the [screenshot](#icons-render-as-boxes).
+On Codex 0.174.0 or newer, the footer shows each group on its own line: model, project and branch first, then `Context` and `Usage`, as in the [screenshot](#icons-render-as-boxes). Older versions show one line and wrap between the groups only when the terminal is too narrow.
 
 The default shows the model and project names as text and uses Unicode symbols such as `⎇` and `↻`. For model and folder icons, see [Icons Render As Boxes](#icons-render-as-boxes).
 
@@ -286,7 +286,7 @@ Default config:
 Options:
 
 - `segments`: Ordered list of segments to display; omit any segment to hide it. Available segments: `model`, `mode`, `title`, `project`, `context`, `tokens`, `limits`, `cost`, `env`, `tools`, `session`, `state`. `mode`, `title`, `tokens`, `env`, `tools`, `session`, and `state` are off by default — add them to `segments` to enable them.
-- `groups`: Segments that stay together when the footer wraps (default `[["model", "project"], ["context", "limits", "cost"]]`). It replaces `segments`; setting `segments` without `groups`, or `"groups": null`, turns grouping off. Groups are spaced apart with no `│` between them. Codex wraps only when it runs out of width, so a wide terminal still shows one line; a narrow one breaks between groups, and inside a group only if that group alone is wider than the terminal. Codex has no line-break element for providers, so a fixed two-line layout is not possible.
+- `groups`: Segments shown together on one line (default `[["model", "project"], ["context", "limits", "cost"]]`). It replaces `segments`; setting `segments` without `groups`, or `"groups": null`, puts everything on one line. On Codex 0.174.0 or newer each group gets its own line; if a group is wider than the terminal, it wraps inside the group. Codex 0.171 to 0.173 have no way to start a new line, so the groups share one line, spaced apart with no `│`, and wrap between groups only when the terminal is too narrow. Codex shows at most 3 footer lines and cuts off the rest with `…`.
 - `barWidth`: Progress bar width (1–40, default `8`).
 - `icons`: Use Nerd Font glyphs instead of plain Unicode (default `false`).
 - `allLimits`: Show all rate-limit buckets instead of only the primary `codex` bucket (default `false`).

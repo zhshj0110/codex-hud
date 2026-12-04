@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { DEFAULTS, SEGMENTS, configSource, sanitize } from "../src/config.mjs";
 import { collectEnv, collectLatestRateLimits, countMcpServers } from "../src/env.mjs";
 import { parseStatus } from "../src/git.mjs";
-import { GROUP_GAP, checkLimits, clip, oneLine, render, toAnsi } from "../src/render.mjs";
+import { GROUP_GAP, checkLimits, clip, oneLine, render, supportsCol, toAnsi } from "../src/render.mjs";
 import { applyLine, emptyActivity, runningCounts } from "../src/transcript.mjs";
 import { HUD, MANAGED_NODE, PROVIDER_LINE, launchCommand, readProvider } from "../install.mjs";
 import { formatReport, runDoctor } from "../src/doctor.mjs";
@@ -542,4 +542,18 @@ test("render: the Nerd Font reset glyph is followed by a space, the plain one is
     strip(toAnsi(render(baseState(), { cfg: { ...DEFAULTS, segments: ["limits"], icons }, rateLimits: limits, now: 1000 * 1000 })));
   assert.match(line(false), /↻1h/);
   assert.match(line(true), /\uf01e 1h/);
+});
+
+test("render: groups get a line each on Codex 0.174+, and wrap on older versions", () => {
+  for (const v of ["0.174.0", "0.174.1", "0.175.0-alpha.1", "1.0.0"]) assert.equal(supportsCol(v), true, v);
+  for (const v of ["0.171.0", "0.173.0", "0.174.0-alpha.1", "0.174", "", null, undefined, 174]) assert.equal(supportsCol(v), false, String(v));
+
+  const at = (version, groups) => render({ ...baseState(), app: { cli_version: version } }, { cfg: sanitize({ groups }) });
+  const two = at("0.174.0", [["model"], ["context"]]);
+  assert.deepEqual([two.type, two.props], ["col", { gap: 0 }]);
+  assert.equal(strip(toAnsi(two)), "gpt-5.5\nContext ███░░░░░ 40%");
+  assert.ok(checkLimits(two).ok);
+  assert.equal(at("0.173.0", [["model"], ["context"]]).type, "row");
+  assert.equal(at("0.174.0", [["model", "context"]]).type, "row", "a single group needs no col");
+  assert.equal(at("0.174.0", null).type, "row", "no groups, no col");
 });
